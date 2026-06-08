@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart-Storage | Agritech Dashboard</title>
+    
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- PyScript for running Python in HTML -->
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css" />
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+
+    <!-- PrismJS for Syntax Highlighting (Displaying Python Code) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+
+    <!-- Leaflet CSS & JS untuk Peta Interaktif -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        /* Custom PyScript loading style fix */
+        .py-overlay { display: none !important; }
+        body { font-family: 'Inter', sans-serif; }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #e5e7eb;
+        }
+        /* Animasi Blink untuk Alarm */
+        @keyframes blink { 
+            0%, 100% { border-color: #ef4444; background-color: #fef2f2; } 
+            50% { border-color: #dc2626; background-color: #fca5a5; } 
+        }
+        .alarm-active { animation: blink 1s infinite !important; border-width: 2px !important; border-style: solid; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- Navbar -->
+    <nav class="fixed w-full z-50 glass-nav transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex-shrink-0 flex items-center gap-2">
+                    <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+                    <span class="font-bold text-xl text-green-800">Smart-Storage</span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex space-x-6 lg:space-x-8">
+                    <button onclick="pindahHalaman('hal-beranda')" class="nav-btn font-bold text-green-600 transition focus:outline-none">Beranda</button>
+                    <button onclick="pindahHalaman('hal-simulasi')" class="nav-btn font-medium text-slate-600 hover:text-green-600 transition focus:outline-none">Simulasi Python</button>
+                    <button onclick="pindahHalaman('hal-pengawasan')" class="nav-btn font-medium text-slate-600 hover:text-green-600 transition focus:outline-none">Panel Pengawasan</button>
+                    <button onclick="pindahHalaman('hal-peta')" class="nav-btn font-medium text-slate-600 hover:text-green-600 transition focus:outline-none">Peta Mitra</button>
+                </div>
+
+                <!-- Mobile Menu Hamburger -->
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-btn" class="text-slate-600 hover:text-green-600 focus:outline-none">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-100 shadow-xl absolute w-full left-0">
+            <div class="px-4 pt-2 pb-6 flex flex-col space-y-3 shadow-inner">
+                <button onclick="pindahHalaman('hal-beranda')" class="nav-btn-mobile text-left font-bold text-green-600 px-3 py-2 rounded-lg bg-green-50 transition w-full">Beranda</button>
+                <button onclick="pindahHalaman('hal-simulasi')" class="nav-btn-mobile text-left font-medium text-slate-600 hover:text-green-600 hover:bg-slate-50 px-3 py-2 rounded-lg transition w-full">Simulasi Python</button>
+                <button onclick="pindahHalaman('hal-pengawasan')" class="nav-btn-mobile text-left font-medium text-slate-600 hover:text-green-600 hover:bg-slate-50 px-3 py-2 rounded-lg transition w-full">Panel Pengawasan & Alarm</button>
+                <button onclick="pindahHalaman('hal-peta')" class="nav-btn-mobile text-left font-medium text-slate-600 hover:text-green-600 hover:bg-slate-50 px-3 py-2 rounded-lg transition w-full">Peta Mitra Pasar</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- CONTAINER HALAMAN SPA -->
+    <main class="pt-16 min-h-screen flex flex-col">
+        
+        <!-- ============================================== -->
+        <!-- HALAMAN 1: BERANDA & KONSEP -->
+        <!-- ============================================== -->
+        <div id="hal-beranda" class="halaman-spa block flex-grow">
+            <!-- Hero Section -->
+            <section class="pt-20 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
+                <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-slate-900 mb-6 leading-tight">
+                    Integrasi Data Sensor Biokimia <br> & Permintaan Pasar
+                </h1>
+                <p class="mt-4 text-lg sm:text-xl text-slate-600 max-w-3xl mx-auto mb-10 px-2">
+                    Sebuah solusi cerdas berbasis IoT untuk memantau kinetika degradasi komoditas segar dan menekan angka <span class="font-semibold text-red-500">Food Loss</span> pada rantai distribusi pertanian di Indonesia.
+                </p>
+                <!-- Tombol responsif flex-col untuk HP, row untuk desktop -->
+                <div class="flex flex-col sm:flex-row justify-center gap-4 px-4">
+                    <button onclick="pindahHalaman('hal-simulasi')" class="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-full shadow-lg transition-transform transform hover:-translate-y-1">Coba Simulasi IoT</button>
+                    <button onclick="document.getElementById('konsep').scrollIntoView({behavior:'smooth'})" class="w-full sm:w-auto bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3 px-8 rounded-full shadow border border-slate-200 transition-transform transform hover:-translate-y-1">Pelajari Konsep</button>
+                </div>
+            </section>
+
+            <!-- Konsep Section -->
+            <section id="konsep" class="py-16 bg-white flex-grow">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-12 sm:mb-16">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">Mengapa Smart-Storage Diperlukan?</h2>
+                        <div class="w-24 h-1 bg-green-500 mx-auto mt-4 rounded"></div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
+                        <!-- Card 1 -->
+                        <div class="p-6 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 bg-red-100 text-red-600 rounded-xl flex items-center justify-center mb-4">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
+                            </div>
+                            <h3 class="text-xl font-bold mb-2">Masalah Food Loss</h3>
+                            <p class="text-slate-600 text-sm sm:text-base">Sistem penyimpanan konvensional masih bersifat tebak-tebakan (FIFO). Tidak mampu memantau kondisi fisik komoditas secara real-time, memicu pembusukan massal di tahap pengepul.</p>
+                        </div>
+                        
+                        <!-- Card 2 -->
+                        <div class="p-6 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mb-4">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+                            </div>
+                            <h3 class="text-xl font-bold mb-2">Sensor IoT Biokimia</h3>
+                            <p class="text-slate-600 text-sm sm:text-base">Pemantauan kinetika degradasi menggunakan sensor Suhu, Kelembapan, dan Gas Etilen. Memprediksi waktu pembusukan secara akurat sebelum terjadi kerugian.</p>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="p-6 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition sm:col-span-2 md:col-span-1">
+                            <div class="w-12 h-12 bg-green-100 text-green-600 rounded-xl flex items-center justify-center mb-4">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                            </div>
+                            <h3 class="text-xl font-bold mb-2">Integrasi Data Pasar</h3>
+                            <p class="text-slate-600 text-sm sm:text-base">Algoritma menggabungkan data biokimia dengan tren harga pasar untuk memberikan rekomendasi otomatis: Jual Segera, Diskon ke Industri, atau Tahan di Gudang.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+
+        <!-- ============================================== -->
+        <!-- HALAMAN 2: SIMULASI & PYTHON KODE -->
+        <!-- ============================================== -->
+        <div id="hal-simulasi" class="halaman-spa hidden flex-grow bg-slate-900">
+            <!-- Simulasi UI -->
+            <section class="py-12 lg:py-20 text-white">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    
+                    <!-- Panduan & Info Alat -->
+                    <div class="bg-slate-800 p-6 rounded-3xl border border-slate-700 mb-8 sm:mb-12 shadow-lg">
+                        <h3 class="text-xl font-bold text-green-400 mb-4 border-b border-slate-700 pb-3 flex items-center gap-2">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Informasi & Panduan Sistem
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                            <!-- Cara Penggunaan -->
+                            <div>
+                                <h4 class="font-semibold text-white mb-2 flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
+                                    Cara Penggunaan
+                                </h4>
+                                <ol class="list-decimal list-inside text-slate-300 space-y-1">
+                                    <li>Masukkan nilai <span class="text-blue-400 font-medium">Suhu (°C)</span> dari gudang.</li>
+                                    <li>Masukkan deteksi <span class="text-purple-400 font-medium">Etilen (ppm)</span>.</li>
+                                    <li>Perbarui <span class="text-yellow-400 font-medium">Harga Pasar</span> terkini.</li>
+                                    <li>Klik <b>"Jalankan Python"</b> untuk rekomendasi.</li>
+                                </ol>
+                            </div>
+                            <!-- Alat / Sensor -->
+                            <div>
+                                <h4 class="font-semibold text-white mb-2 flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+                                    Komponen & Sensor
+                                </h4>
+                                <ul class="list-disc list-inside text-slate-300 space-y-1">
+                                    <li><b>Mikrokontroler:</b> ESP32 (Modul Wi-Fi)</li>
+                                    <li><b>Sensor Suhu/RH:</b> Modul DHT22 / SHT31</li>
+                                    <li><b>Sensor Etilen:</b> ZE03-C2H4 / MQ-3</li>
+                                    <li><b>Aktuator:</b> Exhaust Fan & Sirine Buzzer</li>
+                                </ul>
+                            </div>
+                            <!-- Perlengkapan Tambahan -->
+                            <div>
+                                <h4 class="font-semibold text-white mb-2 flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                    Perlengkapan Tambahan
+                                </h4>
+                                <ul class="list-disc list-inside text-slate-300 space-y-1">
+                                    <li>Koneksi Internet (Modem 4G / Wi-Fi Lokal).</li>
+                                    <li>Power Supply (Adaptor 5V).</li>
+                                    <li>Ruang Isolasi Gudang Koperasi/Pengepul.</li>
+                                    <li>HP / Laptop untuk membuka Dashboard ini.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
+                        
+                        <!-- Form Input -->
+                        <div class="w-full lg:w-1/3 bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-xl border border-slate-700">
+                            <h3 class="text-xl sm:text-2xl font-bold mb-6 text-green-400">Parameter Sensor</h3>
+                            
+                            <div class="space-y-4 sm:space-y-5">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-300 mb-1">Suhu Ruangan (°C)</label>
+                                    <input type="number" id="input-suhu" value="28" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-300 mb-1">Level Gas Etilen (ppm)</label>
+                                    <input type="number" id="input-etilen" value="8" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-300 mb-1">Harga Pasar Saat Ini (Rp/Kg)</label>
+                                    <input type="number" id="input-harga" value="11000" step="500" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500">
+                                </div>
+                                
+                                <button id="btn-analisis" py-click="jalankan_algoritma" class="w-full mt-2 sm:mt-4 bg-green-500 hover:bg-green-600 text-slate-900 font-bold py-3 px-4 rounded-lg transition duration-200 flex justify-center items-center gap-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    Jalankan Python
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Output Dashboard -->
+                        <div class="w-full lg:w-2/3">
+                            <h2 class="text-2xl sm:text-3xl font-bold mb-4">Dashboard Analisis Cerdas</h2>
+                            <p class="text-slate-400 mb-6 text-sm sm:text-base">Program Python di belakang layar menghitung kinetika degradasi komoditas (contoh: Tomat) berdasarkan suhu dan akumulasi etilen, lalu membandingkannya dengan data pasar.</p>
+                            
+                            <!-- Result Box updated by Python -->
+                            <div id="hasil-python" class="bg-slate-800 border-2 border-dashed border-slate-600 rounded-3xl p-6 sm:p-8 min-h-[250px] flex flex-col justify-center items-center text-center">
+                                <svg class="w-12 h-12 sm:w-16 sm:h-16 text-slate-600 mb-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+                                <p class="text-slate-400 text-base sm:text-lg">Menunggu data masukan sensor... <br> Klik tombol <b>"Jalankan Python"</b> untuk melihat hasil.</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            <!-- Program Python Source Code -->
+            <section class="py-12 lg:py-16 bg-slate-800 border-t border-slate-700">
+                <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white">Source Code Python (PyScript)</h2>
+                        <div class="w-24 h-1 bg-green-500 mx-auto mt-4 rounded"></div>
+                        <p class="mt-4 text-slate-400 text-sm sm:text-base">Algoritma Python sesungguhnya yang digunakan.</p>
+                    </div>
+
+                    <!-- Code viewer -->
+                    <div class="rounded-2xl overflow-hidden shadow-2xl bg-slate-900 border border-slate-600/50">
+                        <div class="bg-slate-950 px-4 py-2 flex items-center gap-2">
+                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                            <span class="text-slate-400 text-xs ml-2 font-mono">smart_storage_algo.py</span>
+                        </div>
+                        <!-- Responsive Code Block wrapper -->
+                        <div class="overflow-x-auto text-xs sm:text-sm">
+<pre><code class="language-python">from pyscript import document
+
+def jalankan_algoritma(event):
+    # Mengambil nilai dari UI (Simulasi Sensor)
+    suhu = float(document.querySelector('#input-suhu').value)
+    etilen = float(document.querySelector('#input-etilen').value)
+    harga_pasar = float(document.querySelector('#input-harga').value)
+
+    # Konstanta Kinetika Degradasi (Asumsi Tomat Segar)
+    # Waktu simpan ideal di suhu 15°C dan etilen < 2ppm adalah 168 Jam (7 Hari)
+    sisa_waktu_jam = 168 
+
+    # Pengaruh suhu (setiap derajat di atas 15°C memotong masa simpan 6 jam)
+    if suhu > 15:
+        sisa_waktu_jam -= (suhu - 15) * 6
+
+    # Pengaruh etilen (setiap 1 ppm di atas 2ppm memotong masa simpan 4 jam)
+    if etilen > 2:
+        sisa_waktu_jam -= (etilen - 2) * 4
+
+    sisa_waktu_jam = max(0, int(sisa_waktu_jam))
+
+    # Algoritma Rekomendasi (Integrasi Biologis & Pasar)
+    if sisa_waktu_jam < 48:
+        status = "KRITIS (Over-Ripe)"
+        rekomendasi = "Segera distribusikan! Jual diskon ke industri pabrik saus lokal agar terhindar dari Food Loss total."
+        warna = "bg-red-500 text-white"
+    elif sisa_waktu_jam < 96:
+        status = "WASPADA (Matang Cepat)"
+        rekomendasi = "Tarik dari gudang. Prioritaskan distribusi ke pasar ritel terdekat hari ini juga."
+        warna = "bg-yellow-500 text-slate-900"
+    else:
+        # Kondisi fisik masih bagus, cek data ekonomi
+        if harga_pasar > 15000:
+            status = "AMAN & PROFIT MAKSIMAL"
+            rekomendasi = "Kondisi sayur awet, namun harga pasar sedang tinggi. JUAL SEKARANG untuk margin keuntungan terbesar!"
+            warna = "bg-blue-500 text-white"
+        else:
+            status = "AMAN (Simpan)"
+            rekomendasi = "Harga pasar sedang turun/biasa. Simpan komoditas di dalam Smart-Storage."
+            warna = "bg-green-500 text-white"
+            
+    # Update UI HTML
+    tampilkan_hasil(sisa_waktu_jam, status, rekomendasi, warna)</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+
+        <!-- ============================================== -->
+        <!-- HALAMAN 3: PENGAWASAN & ALARM (BARU) -->
+        <!-- ============================================== -->
+        <div id="hal-pengawasan" class="halaman-spa hidden flex-grow bg-slate-100">
+            <section class="py-12 lg:py-16">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-8 gap-4">
+                        <div class="w-full lg:w-auto">
+                            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">Live Monitoring Panel</h2>
+                            <p class="text-slate-600 mt-1 sm:mt-2 text-sm sm:text-base flex items-center flex-wrap gap-1">
+                                Pengawasan real-time kondisi: 
+                                <span id="lokasi-aktif-teks" class="font-bold text-green-800 bg-green-200 px-2.5 py-0.5 rounded-md border border-green-300 shadow-sm">
+                                    Memuat lokasi...
+                                </span>
+                            </p>
+                        </div>
+                        
+                        <!-- Dropdown Pemilihan Lokasi & Status -->
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full lg:w-auto">
+                            <div class="w-full sm:w-64">
+                                <label for="select-lokasi-pantau" class="sr-only">Pilih Lokasi Mitra</label>
+                                <select id="select-lokasi-pantau" onchange="ubahLokasiPantauan()" class="bg-white border-2 border-slate-300 text-slate-700 text-sm font-bold rounded-xl focus:ring-green-500 focus:border-green-500 block w-full p-2.5 shadow-sm transition outline-none hover:border-slate-400 cursor-pointer">
+                                    <option value="">-- Pilih Lokasi --</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-green-100 border border-green-200 text-green-700 text-xs sm:text-sm font-bold shadow-sm w-full sm:w-auto">
+                                <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-ping"></span> 
+                                <span id="status-koneksi-teks">Koneksi Sensor Aktif</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Indikator Sensor Gauge -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <!-- Card Suhu -->
+                        <div id="panel-suhu" class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-blue-500 transition-all duration-300">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-slate-700">Suhu Ruangan</h3>
+                                <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                            </div>
+                            <div class="text-4xl font-bold text-slate-900 mb-1"><span id="live-suhu">15.0</span>°C</div>
+                            <p class="text-sm text-slate-500 font-medium">Batas Aman: < 18°C</p>
+                        </div>
+
+                        <!-- Card Kelembapan -->
+                        <div id="panel-rh" class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-cyan-500 transition-all duration-300">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-slate-700">Kelembapan (RH)</h3>
+                                <svg class="w-6 h-6 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
+                            </div>
+                            <div class="text-4xl font-bold text-slate-900 mb-1"><span id="live-rh">85</span>%</div>
+                            <p class="text-sm text-slate-500 font-medium">Target Stabil: 80% - 90%</p>
+                        </div>
+
+                        <!-- Card Etilen -->
+                        <div id="panel-etilen" class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-purple-500 transition-all duration-300">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-slate-700">Gas Etilen</h3>
+                                <svg class="w-6 h-6 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                            </div>
+                            <div class="text-4xl font-bold text-slate-900 mb-1"><span id="live-etilen">1.50</span> ppm</div>
+                            <p class="text-sm text-slate-500 font-medium">Batas Aman: < 2.5 ppm</p>
+                        </div>
+                    </div>
+
+                    <!-- Log Alarm & Kontrol -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        
+                        <!-- Panel Log Alarm -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200">
+                            <div class="bg-slate-800 px-4 sm:px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                <h3 class="text-white font-bold text-lg flex items-center gap-2">
+                                    <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                                    Log Peringatan (Alarm)
+                                </h3>
+                                <button id="btn-reset-alarm" onclick="resetAlarm()" class="hidden w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white text-sm font-semibold py-1.5 px-4 rounded-lg shadow transition focus:outline-none">Matikan Sirine & Reset</button>
+                            </div>
+                            <div class="p-0 h-64 overflow-y-auto bg-slate-50" id="log-container">
+                                <ul id="alarm-log" class="divide-y divide-slate-200 flex flex-col-reverse">
+                                    <li class="p-4 text-slate-500 text-center text-sm font-medium" id="log-kosong">Belum ada peringatan. Sistem berjalan normal.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Panel Kontrol Simulasi -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                            <h3 class="font-bold text-slate-800 mb-1 border-b pb-2">Testing Alat (Developer)</h3>
+                            <p class="text-xs text-slate-500 mb-4">Gunakan tombol ini untuk memicu alarm buatan agar bisa melihat simulasi kerusakan.</p>
+                            
+                            <div class="space-y-3 flex-grow flex flex-col justify-center">
+                                <button onclick="triggerSimulasi('suhu_tinggi')" class="w-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-semibold py-2 px-4 rounded-lg transition text-sm flex items-center justify-between">
+                                    Picu Kenaikan Suhu
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                                </button>
+                                <button onclick="triggerSimulasi('etilen_tinggi')" class="w-full bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 font-semibold py-2 px-4 rounded-lg transition text-sm flex items-center justify-between">
+                                    Picu Kenaikan Etilen
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                                </button>
+                                <hr class="border-slate-100 my-2">
+                                <button onclick="triggerSimulasi('normal')" class="w-full bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold py-2 px-4 rounded-lg transition text-sm">
+                                    Kembalikan ke Normal
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- HALAMAN 4: PETA LOKASI MITRA PASAR (BARU) -->
+        <!-- ============================================== -->
+        <div id="hal-peta" class="halaman-spa hidden flex-grow bg-slate-50">
+            <section class="py-12 lg:py-16">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">Peta Jaringan Mitra Pasar</h2>
+                        <p class="text-slate-600 mt-2 text-sm sm:text-base max-w-2xl mx-auto">Klik pada area peta untuk menandai lokasi titik pasar atau koperasi pengepul baru. Anda dapat mengedit nama lokasi dan menyalin link titik koordinatnya.</p>
+                    </div>
+
+                    <div class="bg-white p-2 sm:p-4 rounded-3xl shadow-lg border border-slate-200">
+                        <!-- Kontainer Peta Leaflet (z-10 agar tidak menutupi navbar sticky) -->
+                        <div id="map" class="w-full h-[500px] lg:h-[600px] rounded-2xl z-10 relative"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- MODAL KUSTOM UNTUK INPUT/EDIT NAMA LOKASI -->
+        <div id="modal-lokasi" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/50 backdrop-blur-sm transition-opacity">
+            <div class="bg-white rounded-2xl p-6 w-11/12 max-w-md shadow-2xl transform scale-100 transition-transform">
+                <h3 id="modal-title" class="text-xl font-bold text-slate-900 mb-2">Tandai Lokasi Baru</h3>
+                <p class="text-sm text-slate-500 mb-4">Masukkan nama pasar atau lokasi mitra yang bekerja sama.</p>
+                <input type="text" id="input-nama-lokasi" class="w-full border border-slate-300 rounded-lg px-4 py-3 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 mb-6 font-medium text-slate-800" placeholder="Contoh: Pasar Induk Kramat Jati">
+                <div class="flex justify-end gap-3">
+                    <button onclick="tutupModalPeta()" class="px-4 py-2 rounded-lg text-slate-600 font-medium hover:bg-slate-100 transition">Batal</button>
+                    <button onclick="simpanLokasiPeta()" class="px-4 py-2 rounded-lg bg-green-600 text-white font-medium hover:bg-green-700 transition shadow-md">Simpan Lokasi</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST NOTIFIKASI -->
+        <div id="toast-notif" class="fixed bottom-5 right-5 z-[100] transform translate-y-20 opacity-0 bg-slate-800 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3 transition-all duration-300 pointer-events-none">
+            <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span id="toast-msg" class="font-medium">Link berhasil disalin!</span>
+        </div>
+
+    </main>
+
+    <!-- Footer Tetap Di Bawah -->
+    <footer class="bg-slate-950 border-t border-slate-800 text-slate-400 py-6 sm:py-8 text-center text-sm sm:text-base">
+        <p>&copy; 2026 Smart-Storage Dashboard. Diilustrasikan untuk simulasi kompetisi esai.</p>
+    </footer>
+
+    <!-- INI ADALAH LOGIKA PYTHON NYATA YANG DIEKSEKUSI OLEH PYSCRIPT -->
+    <script type="py">
+        from pyscript import document
+
+        def jalankan_algoritma(event):
+            try:
+                suhu = float(document.querySelector('#input-suhu').value)
+                etilen = float(document.querySelector('#input-etilen').value)
+                harga_pasar = float(document.querySelector('#input-harga').value)
+
+                # --- MODEL KINETIKA DEGRADASI ---
+                sisa_waktu_jam = 168 
+                
+                if suhu > 15:
+                    sisa_waktu_jam -= (suhu - 15) * 6
+                if etilen > 2:
+                    sisa_waktu_jam -= (etilen - 2) * 4
+                sisa_waktu_jam = max(0, int(sisa_waktu_jam))
+
+                # --- ALGORITMA REKOMENDASI (Integrasi Pasar) ---
+                if sisa_waktu_jam < 48:
+                    status = "🔴 KRITIS (Hampir Busuk)"
+                    rekomendasi = "Jual segera dengan diskon ke industri pabrik olahan/saus. Jangan dikirim ke pasar ritel untuk menghindari Food Loss."
+                    warna_bg = "#fef2f2" # red-50
+                    warna_border = "#ef4444" # red-500
+                    warna_text = "#991b1b" # red-800
+                elif sisa_waktu_jam < 96:
+                    status = "🟡 WASPADA (Proses Pematangan Cepat)"
+                    rekomendasi = "Keluarkan dari storage. Distribusikan segera ke pasar ritel atau supermarket terdekat hari ini."
+                    warna_bg = "#fffbeb" # yellow-50
+                    warna_border = "#f59e0b" # yellow-500
+                    warna_text = "#92400e" # yellow-800
+                else:
+                    if harga_pasar > 15000:
+                        status = "🔵 OPTIMAL (Harga Pasar Tinggi)"
+                        rekomendasi = "Kondisi biologis komoditas sangat awet, TETAPI harga pasar sedang meroket. Jual sekarang untuk profit maksimal."
+                        warna_bg = "#eff6ff" # blue-50
+                        warna_border = "#3b82f6" # blue-500
+                        warna_text = "#1e40af" # blue-800
+                    else:
+                        status = "🟢 AMAN (Tahan di Gudang)"
+                        rekomendasi = "Harga pasar sedang stagnan. Tahan komoditas di Smart-Storage, laju degradasi sangat lambat dan aman disimpan."
+                        warna_bg = "#f0fdf4" # green-50
+                        warna_border = "#22c55e" # green-500
+                        warna_text = "#166534" # green-800
+
+                # --- OUTPUT KE HTML DOM ---
+                hasil_div = document.querySelector('#hasil-python')
+                html_output = f"""
+                <div style="background-color:{warna_bg}; border: 2px solid {warna_border}; color:{warna_text};" class="w-full h-full rounded-2xl p-6 text-left flex flex-col justify-center shadow-lg transition-all">
+                    <h4 class="text-xs sm:text-sm font-bold uppercase tracking-wider mb-1 opacity-80">Status Komoditas</h4>
+                    <p class="text-xl sm:text-2xl font-extrabold mb-4">{status}</p>
+                    
+                    <div class="grid grid-cols-2 gap-3 sm:gap-4 mb-6">
+                        <div class="bg-white/60 p-3 rounded-lg border border-black/10">
+                            <span class="block text-[10px] sm:text-xs uppercase font-bold opacity-70">Estimasi Sisa Simpan</span>
+                            <span class="text-lg sm:text-xl font-bold">{sisa_waktu_jam} Jam</span>
+                        </div>
+                        <div class="bg-white/60 p-3 rounded-lg border border-black/10">
+                            <span class="block text-[10px] sm:text-xs uppercase font-bold opacity-70">Kondisi Pasar</span>
+                            <span class="text-lg sm:text-xl font-bold">Rp {int(harga_pasar):,}/Kg</span>
+                        </div>
+                    </div>
+
+                    <h4 class="text-xs sm:text-sm font-bold uppercase tracking-wider mb-1 opacity-80">Rekomendasi Sistem (AI-Driven)</h4>
+                    <p class="text-sm sm:text-base font-medium leading-relaxed">{rekomendasi}</p>
+                </div>
+                """
+                hasil_div.innerHTML = html_output
+                
+            except Exception as e:
+                document.querySelector('#hasil-python').innerHTML = f"<div class='text-red-500 font-bold p-4 bg-red-100 rounded-xl text-sm'>Error Python: Pastikan input berupa angka. Detail: {str(e)}</div>"
+    </script>
+
+    <!-- Syntax Highlighter Script -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+
+    <!-- SCRIPT KHUSUS UNTUK SPA & ALARM SENSOR -->
+    <script>
+        /* === LOGIKA SPA & MOBILE NAVIGASI === */
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        // Toggle Mobile Menu
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Fungsi Pindah Halaman SPA
+        function pindahHalaman(halId) {
+            // Sembunyikan semua konten
+            document.querySelectorAll('.halaman-spa').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('block');
+            });
+            // Tampilkan konten target
+            document.getElementById(halId).classList.remove('hidden');
+            document.getElementById(halId).classList.add('block');
+            
+            // Tutup menu mobile jika sedang terbuka
+            mobileMenu.classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Update styling Navigasi Desktop
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if(btn.getAttribute('onclick').includes(halId)) {
+                    btn.className = 'nav-btn font-bold text-green-600 transition focus:outline-none';
+                } else {
+                    btn.className = 'nav-btn font-medium text-slate-600 hover:text-green-600 transition focus:outline-none';
+                }
+            });
+
+            // Update styling Navigasi Mobile
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                if(btn.getAttribute('onclick').includes(halId)) {
+                    btn.className = 'nav-btn-mobile text-left font-bold text-green-600 px-3 py-2 rounded-lg bg-green-50 transition w-full';
+                } else {
+                    btn.className = 'nav-btn-mobile text-left font-medium text-slate-600 hover:text-green-600 hover:bg-slate-50 px-3 py-2 rounded-lg transition w-full';
+                }
+            });
+
+            // Re-render ukuran peta Leaflet jika tab peta dibuka (Mencegah map glitch saat di-hide)
+            if (halId === 'hal-peta' && mapLeaflet) {
+                setTimeout(() => { mapLeaflet.invalidateSize(); }, 200);
+            }
+        }
+
+        /* === LOGIKA SIMULASI SENSOR REAL-TIME === */
+        let nilaiSuhu = 15.0;
+        let nilaiRh = 85.0;
+        let nilaiEtilen = 1.5;
+        let modeSimulasi = 'normal';
+        let statusAlarmAktif = false;
+
+        function updateSensor() {
+            // Memberikan sedikit goyangan angka acak layaknya sensor nyata
+            const goyang = (max) => (Math.random() * max) - (max / 2);
+
+            if (modeSimulasi === 'normal') {
+                // Berangsur normal jika sebelumnya error
+                nilaiSuhu += (15.0 - nilaiSuhu) * 0.1 + goyang(0.3);
+                nilaiEtilen += (1.5 - nilaiEtilen) * 0.1 + goyang(0.1);
+            } else if (modeSimulasi === 'suhu_tinggi') {
+                nilaiSuhu += 0.8 + goyang(0.5); // Naik konstan
+            } else if (modeSimulasi === 'etilen_tinggi') {
+                nilaiEtilen += 0.5 + goyang(0.2); // Naik konstan
+            }
+
+            // Batasi RH agar logis
+            nilaiRh = Math.min(95, Math.max(70, nilaiRh + goyang(1.5)));
+            // Jangan sampai etilen minus
+            nilaiEtilen = Math.max(0, nilaiEtilen);
+
+            // Update angka di DOM
+            document.getElementById('live-suhu').innerText = nilaiSuhu.toFixed(1);
+            document.getElementById('live-rh').innerText = Math.round(nilaiRh);
+            document.getElementById('live-etilen').innerText = nilaiEtilen.toFixed(2);
+
+            analisisBahayaAlarm();
+        }
+
+        function analisisBahayaAlarm() {
+            let adaBahaya = false;
+            let waktu = new Date().toLocaleTimeString('id-ID');
+
+            // Cek Suhu
+            if (nilaiSuhu > 18) {
+                document.getElementById('panel-suhu').classList.add('alarm-active');
+                if(!statusAlarmAktif) catatLog(`[${waktu}] ALERT: Kenaikan suhu drastis (${nilaiSuhu.toFixed(1)}°C) berpotensi memicu pembusukan.`, 'bahaya');
+                adaBahaya = true;
+            } else {
+                document.getElementById('panel-suhu').classList.remove('alarm-active');
+            }
+
+            // Cek Etilen
+            if (nilaiEtilen > 2.5) {
+                document.getElementById('panel-etilen').classList.add('alarm-active');
+                if(!statusAlarmAktif) catatLog(`[${waktu}] ALERT: Akumulasi Etilen berlebihan (${nilaiEtilen.toFixed(2)} ppm). Ventilasi diperlukan!`, 'bahaya');
+                adaBahaya = true;
+            } else {
+                document.getElementById('panel-etilen').classList.remove('alarm-active');
+            }
+
+            // Nyalakan alarm global
+            if (adaBahaya && !statusAlarmAktif) {
+                statusAlarmAktif = true;
+                document.getElementById('btn-reset-alarm').classList.remove('hidden');
+                
+                // Teruskan nilai berbahaya ini ke form Python secara otomatis
+                document.getElementById('input-suhu').value = nilaiSuhu.toFixed(1);
+                document.getElementById('input-etilen').value = nilaiEtilen.toFixed(2);
+                catatLog(`[Sistem] Data anomali secara otomatis dikirim ke Analisis Python. Cek menu Simulasi.`, 'info');
+            }
+        }
+
+        function catatLog(pesan, tipe) {
+            const ul = document.getElementById('alarm-log');
+            const placeholder = document.getElementById('log-kosong');
+            if(placeholder) placeholder.remove();
+
+            const li = document.createElement('li');
+            li.className = `p-4 text-sm border-l-4 ${tipe === 'bahaya' ? 'bg-red-50 border-red-500 text-red-800 font-semibold' : 'bg-blue-50 border-blue-500 text-blue-800'}`;
+            li.innerText = pesan;
+            
+            // Tambahkan di urutan paling atas karena flex-col-reverse
+            ul.appendChild(li);
+        }
+
+        function resetAlarm() {
+            modeSimulasi = 'normal';
+            statusAlarmAktif = false;
+            document.getElementById('btn-reset-alarm').classList.add('hidden');
+            catatLog(`[${new Date().toLocaleTimeString('id-ID')}] INFO: Operator mematikan Alarm. Mendinginkan sistem...`, 'info');
+            
+            // Bersihkan semua animasi merah
+            document.querySelectorAll('.alarm-active').forEach(el => el.classList.remove('alarm-active'));
+        }
+
+        function triggerSimulasi(mode) {
+            modeSimulasi = mode;
+            if(mode === 'normal') resetAlarm();
+        }
+
+        // Loop sensor aktif 
+        setInterval(updateSensor, 2000);
+
+        /* === LOGIKA PETA LEAFLET (MITRA PASAR) === */
+        let mapLeaflet;
+        let arrayMarkers = [];
+        let idCounterMarker = 1;
+        
+        // State Modal
+        let lokasiTertunda = null;
+        let idMarkerDiedit = null;
+
+        // Inisialisasi Peta saat window load
+        window.addEventListener('load', () => {
+            // Setup koordinat default: Jakarta Pusat
+            mapLeaflet = L.map('map').setView([-6.2088, 106.8456], 11);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(mapLeaflet);
+
+            // Titik dummy bawaan awal
+            tambahMarkerBaru([-6.2730, 106.8680], "Pasar Induk Kramat Jati", false);
+            tambahMarkerBaru([-6.1554, 106.8284], "Koperasi Pengepul Sayur Kota", false);
+
+            // Perbarui Dropdown Panel Pengawasan
+            updateDropdownLokasi();
+
+            // Trigger Tambah Peta Saat Di-klik
+            mapLeaflet.on('click', function(e) {
+                bukaModalPeta(e.latlng, null, "");
+            });
+        });
+
+        /* === LOGIKA INTEGRASI PETA & DROPDOWN PENGAWASAN === */
+        function updateDropdownLokasi() {
+            const select = document.getElementById('select-lokasi-pantau');
+            const valSaatIni = select.value; // Simpan value pilihan user saat ini
+            
+            select.innerHTML = '';
+            
+            if (arrayMarkers.length === 0) {
+                select.innerHTML = '<option value="">Tidak ada lokasi terdaftar</option>';
+                document.getElementById('lokasi-aktif-teks').innerText = "Belum ada lokasi dipilih";
+                document.getElementById('lokasi-aktif-teks').className = "font-bold text-red-800 bg-red-200 px-2.5 py-0.5 rounded-md border border-red-300 shadow-sm";
+                return;
+            }
+
+            // Generate ulang options
+            arrayMarkers.forEach(marker => {
+                const opt = document.createElement('option');
+                opt.value = marker.id;
+                opt.textContent = marker.nama;
+                select.appendChild(opt);
+            });
+
+            // Kembalikan ke pilihan sebelumnya jika masih ada di list
+            if (valSaatIni && arrayMarkers.find(m => m.id == valSaatIni)) {
+                select.value = valSaatIni;
+            } else {
+                // Pilih lokasi urutan pertama secara default
+                select.value = arrayMarkers[0].id;
+            }
+            
+            // Panggil paksa update UI teks pengawasan
+            ubahLokasiPantauan(false); 
+        }
+
+        function ubahLokasiPantauan(logManual = true) {
+            const select = document.getElementById('select-lokasi-pantau');
+            const idDipilih = select.value;
+            
+            if (idDipilih) {
+                const target = arrayMarkers.find(m => m.id == idDipilih);
+                if (target) {
+                    const teksLokasi = document.getElementById('lokasi-aktif-teks');
+                    teksLokasi.innerText = target.nama;
+                    teksLokasi.className = "font-bold text-green-800 bg-green-200 px-2.5 py-0.5 rounded-md border border-green-300 shadow-sm";
+                    
+                    if (logManual) {
+                        // Reset simulasi error menjadi normal saat pindah lokasi
+                        triggerSimulasi('normal');
+                        catatLog(`[Sistem] Mengalihkan koneksi sensor ke lokasi: ${target.nama}`, 'info');
+                    }
+                }
+            }
+        }
+
+
+        function bukaModalPeta(latlng, markerId = null, namaLama = "") {
+            lokasiTertunda = latlng;
+            idMarkerDiedit = markerId;
+            
+            document.getElementById('input-nama-lokasi').value = namaLama;
+            document.getElementById('modal-title').innerText = markerId ? "Edit Nama Lokasi" : "Tandai Lokasi Baru";
+            
+            const modal = document.getElementById('modal-lokasi');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // Auto fokus ke input
+            setTimeout(() => document.getElementById('input-nama-lokasi').focus(), 100);
+        }
+
+        function tutupModalPeta() {
+            const modal = document.getElementById('modal-lokasi');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            lokasiTertunda = null;
+            idMarkerDiedit = null;
+        }
+
+        function simpanLokasiPeta() {
+            const nama = document.getElementById('input-nama-lokasi').value.trim();
+            if (!nama) {
+                munculkanToast("Nama lokasi tidak boleh kosong!", "error");
+                return;
+            }
+
+            if (idMarkerDiedit !== null) {
+                // Alur Edit
+                const target = arrayMarkers.find(m => m.id === idMarkerDiedit);
+                if (target) {
+                    target.nama = nama;
+                    updateKontenPopup(target);
+                    updateDropdownLokasi(); // Update dropdown
+                    munculkanToast("Nama lokasi berhasil diperbarui!");
+                }
+            } else if (lokasiTertunda) {
+                // Alur Tambah Baru
+                tambahMarkerBaru(lokasiTertunda, nama, true);
+                updateDropdownLokasi(); // Update dropdown
+                munculkanToast("Lokasi mitra baru berhasil ditambahkan!");
+            }
+
+            tutupModalPeta();
+        }
+
+        function tambahMarkerBaru(latlng, nama, bukaOtomatis = false) {
+            const titikMarker = L.marker(latlng).addTo(mapLeaflet);
+            const idBaru = idCounterMarker++;
+            
+            const dataObjek = {
+                id: idBaru,
+                markerObj: titikMarker,
+                nama: nama,
+                latlng: latlng
+            };
+            
+            arrayMarkers.push(dataObjek);
+            updateKontenPopup(dataObjek);
+
+            if(bukaOtomatis) {
+                titikMarker.openPopup();
+            }
+        }
+
+        function updateKontenPopup(dataObjek) {
+            // Generate link Google Maps berdasarkan titik Latitude & Longitude
+            // Menangani lat/lng jika berbentuk function atau object bawaan Leaflet
+            let l_lat = typeof dataObjek.latlng.lat === 'function' ? dataObjek.latlng.lat() : dataObjek.latlng.lat;
+            let l_lng = typeof dataObjek.latlng.lng === 'function' ? dataObjek.latlng.lng() : dataObjek.latlng.lng;
+            
+            const linkBagikan = `https://www.google.com/maps?q=${l_lat},${l_lng}`;
+            
+            // HTML Desain Popup
+            const isiPopup = `
+                <div class="text-center min-w-[160px] font-sans pb-1">
+                    <h4 class="font-bold text-[15px] text-slate-800 mb-3 border-b border-slate-200 pb-2">${dataObjek.nama}</h4>
+                    <div class="flex flex-wrap gap-2 justify-center">
+                        <button onclick="editLokasiMarker(${dataObjek.id})" class="bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1.5 rounded-lg shadow-sm text-xs font-semibold transition">
+                            Edit Nama
+                        </button>
+                        <button onclick="hapusLokasiMarker(${dataObjek.id})" class="bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1.5 rounded-lg shadow-sm text-xs font-semibold transition">
+                            Hapus
+                        </button>
+                        <button onclick="copyLinkKoordinat('${linkBagikan}')" class="bg-green-100 hover:bg-green-200 text-green-700 px-3 py-1.5 rounded-lg shadow-sm text-xs font-semibold transition flex items-center justify-center gap-1 w-full mt-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                            Copy Link Lokasi
+                        </button>
+                    </div>
+                </div>
+            `;
+            dataObjek.markerObj.bindPopup(isiPopup);
+        }
+
+        // Fungsi Global untuk dipanggil dari dalam elemen Popup Leaflet
+        window.editLokasiMarker = function(id) {
+            const target = arrayMarkers.find(m => m.id === id);
+            if(target) {
+                bukaModalPeta(target.latlng, target.id, target.nama);
+                target.markerObj.closePopup();
+            }
+        };
+
+        window.hapusLokasiMarker = function(id) {
+            if(confirm("Apakah Anda yakin ingin menghapus lokasi mitra ini?")) {
+                const index = arrayMarkers.findIndex(m => m.id === id);
+                if(index !== -1) {
+                    const target = arrayMarkers[index];
+                    // Menghapus objek visual marker dari peta
+                    mapLeaflet.removeLayer(target.markerObj);
+                    // Menghapus dari array penyimpanan memory
+                    arrayMarkers.splice(index, 1);
+                    
+                    updateDropdownLokasi(); // Update dropdown
+                    munculkanToast("Lokasi berhasil dihapus!", "error"); // Menggunakan toast tema error (merah)
+                }
+            }
+        };
+
+        window.copyLinkKoordinat = function(link) {
+            // Trik khusus menggunakan execCommand untuk menyalin teks karena keamanan iframe
+            const inputTemp = document.createElement("input");
+            inputTemp.value = link;
+            document.body.appendChild(inputTemp);
+            inputTemp.select();
+            document.execCommand("copy");
+            document.body.removeChild(inputTemp);
+            
+            munculkanToast("Link lokasi berhasil disalin!");
+        };
+
+        // Fungsi Memunculkan Pop-up Notifikasi (Toast) 
+        function munculkanToast(msg, tipe = "sukses") {
+            const toast = document.getElementById('toast-notif');
+            document.getElementById('toast-msg').innerText = msg;
+            
+            // Atur warna merah bila error, abu-abu gelap bila sukses
+            if(tipe === "error") {
+                toast.classList.remove('bg-slate-800');
+                toast.classList.add('bg-red-600');
+            } else {
+                toast.classList.remove('bg-red-600');
+                toast.classList.add('bg-slate-800');
+            }
+
+            // Animasi masuk
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            // Animasi keluar otomatis dalam 3 detik
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
