@@ -52,6 +52,7 @@
                     <button onclick="pindahHalaman('hal-beranda')" class="nav-btn font-bold text-green-600 transition focus:outline-none">Beranda</button>
                     <button onclick="pindahHalaman('hal-simulasi')" class="nav-btn font-medium text-slate-600 hover:text-green-600 transition focus:outline-none">Simulasi Python</button>
                     <button onclick="pindahHalaman('hal-pengawasan')" class="nav-btn font-medium text-slate-600 hover:text-green-600 transition focus:outline-none">Panel Pengawasan</button>
+                    <button onclick="pindahHalaman('hal-kamera')" class="nav-btn font-medium text-slate-600 hover:text-green-600 transition focus:outline-none">Kamera AI</button>
                     <button onclick="pindahHalaman('hal-peta')" class="nav-btn font-medium text-slate-600 hover:text-green-600 transition focus:outline-none">Peta Mitra</button>
                 </div>
 
@@ -70,6 +71,7 @@
                 <button onclick="pindahHalaman('hal-beranda')" class="nav-btn-mobile text-left font-bold text-green-600 px-3 py-2 rounded-lg bg-green-50 transition w-full">Beranda</button>
                 <button onclick="pindahHalaman('hal-simulasi')" class="nav-btn-mobile text-left font-medium text-slate-600 hover:text-green-600 hover:bg-slate-50 px-3 py-2 rounded-lg transition w-full">Simulasi Python</button>
                 <button onclick="pindahHalaman('hal-pengawasan')" class="nav-btn-mobile text-left font-medium text-slate-600 hover:text-green-600 hover:bg-slate-50 px-3 py-2 rounded-lg transition w-full">Panel Pengawasan & Alarm</button>
+                <button onclick="pindahHalaman('hal-kamera')" class="nav-btn-mobile text-left font-medium text-slate-600 hover:text-green-600 hover:bg-slate-50 px-3 py-2 rounded-lg transition w-full">Kamera AI Analisis</button>
                 <button onclick="pindahHalaman('hal-peta')" class="nav-btn-mobile text-left font-medium text-slate-600 hover:text-green-600 hover:bg-slate-50 px-3 py-2 rounded-lg transition w-full">Peta Mitra Pasar</button>
             </div>
         </div>
@@ -419,6 +421,109 @@ def jalankan_algoritma(event):
         </div>
 
         <!-- ============================================== -->
+        <!-- HALAMAN KAMERA VISUAL AI (BARU) -->
+        <!-- ============================================== -->
+        <div id="hal-kamera" class="halaman-spa hidden flex-grow bg-slate-900 text-white">
+            <section class="py-12 lg:py-16">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-green-400">Analisis Kualitas via Visual Kamera</h2>
+                        <p class="text-slate-400 mt-2 text-sm sm:text-base max-w-2xl mx-auto">Sistem akan mengekstrak warna dominan dari buah/sayur yang disorot untuk memprediksi tingkat kematangan, kelayakan, dan estimasi kelembapan internalnya.</p>
+                    </div>
+
+                    <div class="flex flex-col lg:flex-row gap-8 items-start">
+                        
+                        <!-- Panel Kamera -->
+                        <div class="w-full lg:w-1/2 bg-slate-800 p-6 rounded-3xl border border-slate-700 shadow-xl">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-slate-300 mb-2">Pilih Jenis Komoditas yang Disorot:</label>
+                                <select id="jenis-komoditas-kamera" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 font-medium">
+                                    <option value="tomat">Tomat</option>
+                                    <option value="pisang">Pisang</option>
+                                    <option value="sayur_daun">Sayuran Daun (Sawi/Bayam)</option>
+                                    <option value="cabai">Cabai</option>
+                                </select>
+                            </div>
+
+                            <!-- Viewfinder Kamera -->
+                            <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border-2 border-slate-600 mb-4 flex items-center justify-center">
+                                <video id="video-feed" class="w-full h-full object-cover hidden" autoplay playsinline></video>
+                                <canvas id="canvas-capture" class="hidden"></canvas>
+                                
+                                <!-- Placeholder sebelum kamera aktif -->
+                                <div id="kamera-placeholder" class="text-slate-500 flex flex-col items-center">
+                                    <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                    <span>Kamera Nonaktif</span>
+                                </div>
+
+                                <!-- Overlay Target (Kotak Sorot) -->
+                                <div id="kamera-overlay" class="absolute inset-0 pointer-events-none hidden items-center justify-center">
+                                    <div class="w-32 h-32 sm:w-48 sm:h-48 border-4 border-dashed border-green-500/70 rounded-3xl relative">
+                                        <span class="absolute -bottom-8 left-1/2 transform -translate-x-1/2 text-xs font-bold bg-black/50 px-2 py-1 rounded text-white whitespace-nowrap">Letakkan Objek di Sini</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-3">
+                                <button id="btn-toggle-kamera" onclick="toggleKamera()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-3 px-4 rounded-xl transition flex justify-center items-center gap-2">
+                                    Mulai Kamera
+                                </button>
+                                <button id="btn-analisis-kamera" onclick="analisisWarnaKamera()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-xl transition flex justify-center items-center gap-2 opacity-50 cursor-not-allowed" disabled>
+                                    Deteksi & Analisis
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Panel Hasil -->
+                        <div class="w-full lg:w-1/2 bg-slate-800 p-6 sm:p-8 rounded-3xl border border-slate-700 shadow-xl min-h-[400px] flex flex-col">
+                            <h3 class="text-xl font-bold text-slate-200 mb-6 border-b border-slate-700 pb-2">Hasil Analisis Visual</h3>
+                            
+                            <div id="hasil-kamera-kosong" class="flex-grow flex flex-col items-center justify-center text-slate-500 text-center">
+                                <svg class="w-16 h-16 mb-4 animate-pulse opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                <p>Silakan sorot komoditas dan klik "Deteksi & Analisis" <br>untuk melihat kelayakan.</p>
+                            </div>
+
+                            <div id="hasil-kamera-isi" class="hidden flex-col gap-6">
+                                <!-- Deteksi Warna Dominan -->
+                                <div class="flex items-center gap-4 bg-slate-900 p-4 rounded-2xl border border-slate-700">
+                                    <div id="kotak-warna" class="w-16 h-16 rounded-xl border-2 border-slate-500 shadow-inner"></div>
+                                    <div>
+                                        <p class="text-sm text-slate-400 font-medium">Warna Dominan Terdeteksi</p>
+                                        <p id="teks-rgb" class="font-mono text-lg font-bold text-white">RGB(0,0,0)</p>
+                                    </div>
+                                </div>
+
+                                <!-- Status Kelayakan -->
+                                <div id="panel-status-visual" class="p-5 rounded-2xl border-2">
+                                    <h4 class="text-xs uppercase font-bold tracking-wider mb-1 opacity-80" id="label-status-visual">Status Kelayakan</h4>
+                                    <p id="teks-status-visual" class="text-2xl font-extrabold mb-2">Memproses...</p>
+                                    <p id="teks-deskripsi-visual" class="text-sm font-medium leading-relaxed">...</p>
+                                </div>
+
+                                <!-- Estimasi Kelembapan/Kadar Air -->
+                                <div class="bg-slate-900 p-5 rounded-2xl border border-slate-700">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <h4 class="font-bold text-slate-300 flex items-center gap-2">
+                                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                                            Estimasi Kelembapan Internal
+                                        </h4>
+                                        <span id="angka-kelembapan" class="text-xl font-bold text-blue-400">--%</span>
+                                    </div>
+                                    <div class="w-full bg-slate-700 rounded-full h-2.5">
+                                        <div id="bar-kelembapan" class="bg-blue-500 h-2.5 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mt-3 text-right">*Berdasarkan korelasi warna dengan degradasi biologis.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+        </div>
+
+
+        <!-- ============================================== -->
         <!-- HALAMAN 4: PETA LOKASI MITRA PASAR (BARU) -->
         <!-- ============================================== -->
         <div id="hal-peta" class="halaman-spa hidden flex-grow bg-slate-50">
@@ -567,6 +672,11 @@ def jalankan_algoritma(event):
             mobileMenu.classList.add('hidden');
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
+            // Matikan kamera jika pindah dari halaman kamera
+            if (halId !== 'hal-kamera' && streamKamera) {
+                matikanKamera();
+            }
+
             // Update styling Navigasi Desktop
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 if(btn.getAttribute('onclick').includes(halId)) {
@@ -689,6 +799,234 @@ def jalankan_algoritma(event):
 
         // Loop sensor aktif 
         setInterval(updateSensor, 2000);
+
+
+        /* === LOGIKA KAMERA AI & ANALISIS WARNA === */
+        const videoFeed = document.getElementById('video-feed');
+        const canvasCapture = document.getElementById('canvas-capture');
+        const btnToggleKamera = document.getElementById('btn-toggle-kamera');
+        const btnAnalisisKamera = document.getElementById('btn-analisis-kamera');
+        const overlayKamera = document.getElementById('kamera-overlay');
+        const placeholderKamera = document.getElementById('kamera-placeholder');
+        
+        let streamKamera = null;
+
+        function toggleKamera() {
+            if (streamKamera) {
+                matikanKamera();
+            } else {
+                hidupkanKamera();
+            }
+        }
+
+        async function hidupkanKamera() {
+            try {
+                // Meminta akses kamera belakang (environment) jika tersedia
+                streamKamera = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' } 
+                });
+                
+                videoFeed.srcObject = streamKamera;
+                videoFeed.classList.remove('hidden');
+                placeholderKamera.classList.add('hidden');
+                overlayKamera.classList.remove('hidden');
+                overlayKamera.classList.add('flex');
+
+                btnToggleKamera.innerHTML = "Matikan Kamera";
+                btnToggleKamera.classList.replace('bg-slate-700', 'bg-red-600');
+                btnToggleKamera.classList.replace('hover:bg-slate-600', 'hover:bg-red-700');
+                
+                btnAnalisisKamera.disabled = false;
+                btnAnalisisKamera.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            } catch (err) {
+                alert("Gagal mengakses kamera. Pastikan browser memiliki izin akses kamera.");
+                console.error(err);
+            }
+        }
+
+        function matikanKamera() {
+            if (streamKamera) {
+                streamKamera.getTracks().forEach(track => track.stop());
+                streamKamera = null;
+            }
+            
+            videoFeed.srcObject = null;
+            videoFeed.classList.add('hidden');
+            placeholderKamera.classList.remove('hidden');
+            overlayKamera.classList.add('hidden');
+            overlayKamera.classList.remove('flex');
+
+            btnToggleKamera.innerHTML = "Mulai Kamera";
+            btnToggleKamera.classList.replace('bg-red-600', 'bg-slate-700');
+            btnToggleKamera.classList.replace('hover:bg-red-700', 'hover:bg-slate-600');
+            
+            btnAnalisisKamera.disabled = true;
+            btnAnalisisKamera.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+
+        function analisisWarnaKamera() {
+            if (!streamKamera) return;
+
+            const ctx = canvasCapture.getContext('2d');
+            // Samakan ukuran canvas dengan ukuran video yang tampil
+            canvasCapture.width = videoFeed.videoWidth;
+            canvasCapture.height = videoFeed.videoHeight;
+            
+            // Gambar frame saat ini ke canvas
+            ctx.drawImage(videoFeed, 0, 0, canvasCapture.width, canvasCapture.height);
+
+            // Ambil area di TENGAH (Area dalam kotak dashed)
+            // Asumsi area target adalah 20% di tengah
+            const targetSizeX = canvasCapture.width * 0.2;
+            const targetSizeY = canvasCapture.height * 0.2;
+            const startX = (canvasCapture.width / 2) - (targetSizeX / 2);
+            const startY = (canvasCapture.height / 2) - (targetSizeY / 2);
+
+            const frameData = ctx.getImageData(startX, startY, targetSizeX, targetSizeY).data;
+            
+            // Hitung rata-rata RGB di area tersebut
+            let r = 0, g = 0, b = 0;
+            let count = 0;
+            for (let i = 0; i < frameData.length; i += 4) {
+                r += frameData[i];
+                g += frameData[i+1];
+                b += frameData[i+2];
+                count++;
+            }
+            r = Math.floor(r / count);
+            g = Math.floor(g / count);
+            b = Math.floor(b / count);
+
+            tampilkanHasilVisual(r, g, b);
+        }
+
+        function tampilkanHasilVisual(r, g, b) {
+            // Tampilkan UI Hasil
+            document.getElementById('hasil-kamera-kosong').classList.add('hidden');
+            document.getElementById('hasil-kamera-isi').classList.remove('hidden');
+            document.getElementById('hasil-kamera-isi').classList.add('flex');
+
+            // Set Warna
+            document.getElementById('kotak-warna').style.backgroundColor = `rgb(${r},${g},${b})`;
+            document.getElementById('teks-rgb').innerText = `RGB(${r}, ${g}, ${b})`;
+
+            const jenis = document.getElementById('jenis-komoditas-kamera').value;
+            let status = "", deskripsi = "", warnaBg = "", warnaBorder = "", warnaTeks = "", estimasiAir = 0;
+
+            // --- LOGIKA HEURISTIK PENILAIAN WARNA BERDASARKAN KOMODITAS ---
+            if (jenis === 'tomat') {
+                // Tomat: Dominan Merah = Matang, Hijau = Mentah, Gelap/Coklat = Busuk
+                if (r > 150 && g < 100 && b < 100) {
+                    status = "MATANG & LAYAK JUAL";
+                    deskripsi = "Warna merah merata terdeteksi. Tomat dalam kondisi optimal untuk dijual ke pasar ritel.";
+                    warnaBg = "#fef2f2"; warnaBorder = "#ef4444"; warnaTeks = "#991b1b"; // Merah Tema
+                    estimasiAir = 90;
+                } else if (g > r && g > 100) {
+                    status = "MENTAH (BELUM LAYAK)";
+                    deskripsi = "Klorofil masih tinggi. Cocok untuk penyimpanan jangka panjang di Smart-Storage.";
+                    warnaBg = "#f0fdf4"; warnaBorder = "#22c55e"; warnaTeks = "#166534"; // Hijau Tema
+                    estimasiAir = 95;
+                } else if (r > 100 && g > 100 && r-g < 50) {
+                    status = "MENGUNING (PROSES MATANG)";
+                    deskripsi = "Tomat sedang dalam fase klimakterik (pemecahan klorofil). Layak distribusikan segera.";
+                    warnaBg = "#fffbeb"; warnaBorder = "#f59e0b"; warnaTeks = "#92400e"; // Kuning Tema
+                    estimasiAir = 92;
+                } else {
+                    status = "TIDAK LAYAK (BUSUK/RUSAK)";
+                    deskripsi = "Warna terlalu gelap/abnormal. Kemungkinan besar sudah over-ripe atau busuk.";
+                    warnaBg = "#f8fafc"; warnaBorder = "#64748b"; warnaTeks = "#334155"; // Abu Tema
+                    estimasiAir = 60;
+                }
+            } 
+            else if (jenis === 'pisang') {
+                // Pisang: Hijau = Mentah, Kuning = Matang, Coklat/Hitam = Over-ripe
+                if (r > 150 && g > 150 && b < 100) {
+                    status = "MATANG OPTIMAL";
+                    deskripsi = "Warna kuning dominan. Tekstur lembut dan manis. Segera jual agar tidak menghitam.";
+                    warnaBg = "#fffbeb"; warnaBorder = "#f59e0b"; warnaTeks = "#92400e";
+                    estimasiAir = 75;
+                } else if (g > 120 && r < g + 30) {
+                    status = "MENTAH / AMAN DISIMPAN";
+                    deskripsi = "Masih hijau. Kandungan pati tinggi. Aman ditahan di gudang dengan suhu terkontrol.";
+                    warnaBg = "#f0fdf4"; warnaBorder = "#22c55e"; warnaTeks = "#166534";
+                    estimasiAir = 80;
+                } else {
+                    status = "TIDAK LAYAK (OVER-RIPE)";
+                    deskripsi = "Mendeteksi banyak bintik coklat/hitam. Hanya cocok disalurkan ke industri olahan (selai/kue).";
+                    warnaBg = "#fef2f2"; warnaBorder = "#ef4444"; warnaTeks = "#991b1b";
+                    estimasiAir = 65;
+                }
+            }
+            else if (jenis === 'sayur_daun') {
+                // Sayuran: Hijau = Segar, Kuning/Pucat = Layu
+                if (g > 100 && g > r * 1.2) {
+                    status = "SEGAR & LAYAK KONSUMSI";
+                    deskripsi = "Daun hijau segar. Kadar klorofil sangat baik dan turgor sel penuh.";
+                    warnaBg = "#f0fdf4"; warnaBorder = "#22c55e"; warnaTeks = "#166534";
+                    estimasiAir = 95;
+                } else if (r > 120 && g > 120 && b < 100) {
+                    status = "LAYU / MENGUNING (TIDAK LAYAK)";
+                    deskripsi = "Sayuran menguning (klorosis). Indikasi kuat hilangnya kelembapan dan mendekati pembusukan.";
+                    warnaBg = "#fffbeb"; warnaBorder = "#f59e0b"; warnaTeks = "#92400e";
+                    estimasiAir = 50;
+                } else {
+                    status = "BUSUK / GELAP";
+                    deskripsi = "Warna terlalu gelap/coklat. Terjadi kerusakan jaringan dan sel.";
+                    warnaBg = "#fef2f2"; warnaBorder = "#ef4444"; warnaTeks = "#991b1b";
+                    estimasiAir = 30;
+                }
+            }
+            else if (jenis === 'cabai') {
+                // Cabai: Merah = Matang Penuh, Hijau = Mentah
+                if (r > 150 && g < 80) {
+                    status = "MATANG MERAH (LAYAK JUAL)";
+                    deskripsi = "Matang sempurna, harga jual biasanya maksimal di pasar.";
+                    warnaBg = "#fef2f2"; warnaBorder = "#ef4444"; warnaTeks = "#991b1b";
+                    estimasiAir = 85;
+                } else if (g > 100 && r < 100) {
+                    status = "CABAI HIJAU (LAYAK JUAL)";
+                    deskripsi = "Masih mentah namun tetap memiliki pangsa pasar tersendiri.";
+                    warnaBg = "#f0fdf4"; warnaBorder = "#22c55e"; warnaTeks = "#166534";
+                    estimasiAir = 88;
+                } else {
+                    status = "KONDISI CAMPURAN / MENGKERUT";
+                    deskripsi = "Warna tidak solid (merah-hijau-coklat). Cek apakah tekstur mulai layu/keriput.";
+                    warnaBg = "#fffbeb"; warnaBorder = "#f59e0b"; warnaTeks = "#92400e";
+                    estimasiAir = 60;
+                }
+            }
+
+            // Update DOM Panel Status
+            const panelStatus = document.getElementById('panel-status-visual');
+            panelStatus.style.backgroundColor = warnaBg;
+            panelStatus.style.borderColor = warnaBorder;
+            panelStatus.style.color = warnaTeks;
+            
+            document.getElementById('teks-status-visual').innerText = status;
+            document.getElementById('teks-deskripsi-visual').innerText = deskripsi;
+
+            // Update Animasi Kelembapan
+            const bar = document.getElementById('bar-kelembapan');
+            const angka = document.getElementById('angka-kelembapan');
+            
+            // Animasi bar persentase
+            setTimeout(() => {
+                bar.style.width = estimasiAir + "%";
+                angka.innerText = estimasiAir + "%";
+                
+                // Ubah warna bar sesuai kondisi air
+                if(estimasiAir > 80) bar.className = "h-2.5 rounded-full bg-blue-500 transition-all duration-1000";
+                else if(estimasiAir > 50) bar.className = "h-2.5 rounded-full bg-yellow-500 transition-all duration-1000";
+                else bar.className = "h-2.5 rounded-full bg-red-500 transition-all duration-1000";
+            }, 100);
+            
+            // Scroll ke hasil (untuk tampilan mobile agar kelihatan)
+            if(window.innerWidth < 1024) {
+                document.getElementById('hasil-kamera-isi').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+            }
+        }
+
 
         /* === LOGIKA PETA LEAFLET (MITRA PASAR) === */
         let mapLeaflet;
